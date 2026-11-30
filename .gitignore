@@ -1,0 +1,27 @@
+# Python
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/*.egg-info/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.coverage
+**/htmlcov/
+**/*.db
+
+# Env / secrets
+**/.env
+!.env.example
+backend/.env
+
+# Node / Flutter (future)
+**/node_modules/
+**/.dart_tool/
+**/build/
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp

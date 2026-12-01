@@ -6,7 +6,7 @@ import { api } from '../api'
 
 const { t, locale } = useI18n()
 const router = useRouter()
-const email = ref('admin@attendance.local')
+const email = ref('admin@finger-rumadi.cmfsa-iq.com')
 const password = ref('ChangeMeAdmin123!')
 const error = ref('')
 const loading = ref(false)

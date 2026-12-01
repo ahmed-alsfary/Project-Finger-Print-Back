@@ -69,9 +69,9 @@ class AssignIn(BaseModel):
 
 
 class PunchIn(BaseModel):
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    gps_accuracy_meters: Optional[float] = None
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
+    gps_accuracy_meters: Optional[float] = Field(None, ge=0)
     mock_location_suspected: bool = False
     client_request_id: Optional[str] = None
 
@@ -317,6 +317,7 @@ def list_attendance(
             "check_in_at_utc": r.check_in_at_utc,
             "check_out_at_utc": r.check_out_at_utc,
             "late_minutes": r.late_minutes,
+            "location_validation_status": r.location_validation_status,
         }
         for r in rows
     ]
@@ -416,6 +417,66 @@ def register_fcm(body: FcmIn, user: CurrentUser = Depends(get_current_user), db:
         db.add(models.UserFcmToken(user_id=user.id, token=body.token))
         db.commit()
     return {"ok": True}
+
+
+# ---- settings ----
+class SettingsOut(BaseModel):
+    organization_name: str
+    timezone_id: str
+    default_language: str
+    geofence_enforced: bool
+    selfie_required_on_check_in: bool
+    selfie_required_on_check_out: bool
+
+
+class SettingsPatch(BaseModel):
+    organization_name: Optional[str] = None
+    timezone_id: Optional[str] = None
+    default_language: Optional[str] = None
+    geofence_enforced: Optional[bool] = None
+    selfie_required_on_check_in: Optional[bool] = None
+    selfie_required_on_check_out: Optional[bool] = None
+
+
+@router.get("/settings", response_model=SettingsOut)
+def get_settings_row(
+    _: CurrentUser = Depends(require_permissions("settings.update")),
+    db: Session = Depends(get_db),
+):
+    row = db.scalar(select(models.SystemSettings).limit(1))
+    if row is None:
+        raise ValidationAppError("Settings missing")
+    return SettingsOut(
+        organization_name=row.organization_name,
+        timezone_id=row.timezone_id,
+        default_language=row.default_language,
+        geofence_enforced=row.geofence_enforced,
+        selfie_required_on_check_in=row.selfie_required_on_check_in,
+        selfie_required_on_check_out=row.selfie_required_on_check_out,
+    )
+
+
+@router.patch("/settings", response_model=SettingsOut)
+def patch_settings(
+    body: SettingsPatch,
+    _: CurrentUser = Depends(require_permissions("settings.update")),
+    db: Session = Depends(get_db),
+):
+    row = db.scalar(select(models.SystemSettings).limit(1))
+    if row is None:
+        raise ValidationAppError("Settings missing")
+    for key, value in body.model_dump(exclude_unset=True).items():
+        setattr(row, key, value)
+    db.commit()
+    db.refresh(row)
+    return SettingsOut(
+        organization_name=row.organization_name,
+        timezone_id=row.timezone_id,
+        default_language=row.default_language,
+        geofence_enforced=row.geofence_enforced,
+        selfie_required_on_check_in=row.selfie_required_on_check_in,
+        selfie_required_on_check_out=row.selfie_required_on_check_out,
+    )
 
 
 # ---- dashboard / reports / audit ----

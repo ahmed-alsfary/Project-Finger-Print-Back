@@ -14,6 +14,7 @@ const pageTitle = computed(() => {
     '/attendance': t('attendance'),
     '/devices': t('devices'),
     '/shifts': t('shifts'),
+    '/geofences': t('geofences'),
     '/corrections': t('corrections'),
     '/reports': t('reports'),
   }
@@ -26,6 +27,7 @@ const links = computed(() => [
   { to: '/attendance', label: t('attendance'), icon: '◷' },
   { to: '/devices', label: t('devices'), icon: '▣' },
   { to: '/shifts', label: t('shifts'), icon: '⇄' },
+  { to: '/geofences', label: t('geofences'), icon: '⌖' },
   { to: '/corrections', label: t('corrections'), icon: '✎' },
   { to: '/reports', label: t('reports'), icon: '▦' },
 ])

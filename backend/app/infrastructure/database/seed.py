@@ -57,12 +57,18 @@ def _seed_settings(db: Session, settings) -> None:
                 organization_name=settings.organization_name,
                 timezone_id=settings.timezone_id,
                 default_language=settings.default_language,
+                geofence_enforced=True,
                 max_otp_attempts=settings.max_otp_attempts,
                 access_token_minutes=settings.access_token_minutes,
                 refresh_token_days=settings.refresh_token_days,
             )
         )
         db.flush()
+    else:
+        # Keep attendance location checks enabled for fingerprint punches.
+        if not row.geofence_enforced:
+            row.geofence_enforced = True
+            db.flush()
 
 
 def _seed_admin(db: Session, settings) -> None:

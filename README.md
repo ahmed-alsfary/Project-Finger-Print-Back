@@ -14,6 +14,9 @@ Monorepo: **Python FastAPI** backend · Vue 3 admin · Flutter mobile.
 - Backend vhost: `vhost-git-app-finger-rumadi-api` → `127.0.0.1:9120`
 - Bootstrap login: `admin@finger-rumadi.cmfsa-iq.com` / `ChangeMeAdmin123!`
 
+**Auth (no OTP):** employee login = phone + password via `POST /api/v1/auth/login`.  
+Admin must set a password when creating an employee; old employees need a password set before they can sign in.
+
 Mobile APK default API: `https://finger-rumadi.cmfsa-iq.com/api/v1`
 
 ```bash

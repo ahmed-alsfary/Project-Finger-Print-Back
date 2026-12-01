@@ -59,60 +59,28 @@ Query: `page`, `pageSize`, `search`, `sortBy`, `sortDir`
 ## 2. Authentication
 
 ### POST `/auth/login`
-Request OTP for phone number.
+Employee login with phone + password (OTP removed).
 
 **Auth:** None  
 **Body:**
 ```json
-{ "phoneNumber": "+9647XXXXXXXXX" }
+{
+  "phone_number": "+9647XXXXXXXXX",
+  "password": "EmployeePass123!"
+}
 ```
 **Response 200:**
 ```json
 {
-  "challengeId": "uuid",
-  "expiresInSeconds": 300,
-  "maskedDestination": "+9647****1234"
+  "access_token": "...",
+  "refresh_token": "...",
+  "expires_in_seconds": 900,
+  "requires_device_registration": false,
+  "user": { "id": "uuid", "full_name": "...", "roles": ["Employee"], "permissions": [] },
+  "employee": { "id": "uuid", "employee_code": "E001", "branch_id": "uuid" }
 }
 ```
-
-### POST `/auth/verify-otp`
-**Auth:** None  
-**Body:**
-```json
-{
-  "challengeId": "uuid",
-  "otp": "123456",
-  "device": {
-    "deviceId": "uuid-or-app-id",
-    "manufacturer": "Samsung",
-    "model": "SM-A...",
-    "osName": "Android",
-    "osVersion": "14",
-    "appVersion": "1.0.0",
-    "publicKey": "base64...",
-    "attestationToken": "..."
-  }
-}
-```
-**Response 200 (authorized device):**
-```json
-{
-  "accessToken": "...",
-  "refreshToken": "...",
-  "expiresInSeconds": 900,
-  "requiresDeviceRegistration": false,
-  "user": { "id": "uuid", "fullName": "...", "roles": ["Employee"] },
-  "employee": { "id": "uuid", "employeeCode": "E001", "branchId": "uuid" }
-}
-```
-**Response 200 (needs registration/approval):**
-```json
-{
-  "requiresDeviceRegistration": true,
-  "registrationStatus": "PendingApproval",
-  "accessToken": null
-}
-```
+Employees without `password_hash` cannot login until an admin sets a password via `PUT /employees/{id}` (`password`).
 
 ### POST `/auth/refresh-token`
 **Body:** `{ "refreshToken": "..." }`  

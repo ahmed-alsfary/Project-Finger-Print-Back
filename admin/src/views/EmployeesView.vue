@@ -20,6 +20,7 @@ const form = ref({
   hire_date: new Date().toISOString().slice(0, 10),
   notes: '',
 })
+const passwordDrafts = ref<Record<string, string>>({})
 
 async function load() {
   loading.value = true
@@ -55,12 +56,24 @@ async function setStatus(id: string, action: 'activate' | 'suspend') {
   await load()
 }
 
+async function setPassword(id: string) {
+  const password = (passwordDrafts.value[id] || '').trim()
+  if (password.length < 8) {
+    error.value = 'Password must be at least 8 characters'
+    return
+  }
+  error.value = ''
+  await api.put(`/employees/${id}`, { password })
+  passwordDrafts.value[id] = ''
+  alert('Password updated')
+}
+
 onMounted(load)
 </script>
 
 <template>
   <div>
-    <PageHeader title="Employees" subtitle="Manage workforce profiles, status, and contact details">
+    <PageHeader title="Employees" subtitle="Create with a login password. Old staff need a password set before they can sign in.">
       <button class="btn-ghost" @click="load">{{ t('refresh') }}</button>
       <button class="btn-primary" @click="showForm = !showForm">{{ showForm ? 'Close' : t('add') }}</button>
     </PageHeader>
@@ -80,7 +93,7 @@ onMounted(load)
       <input v-model="form.full_name" class="field" placeholder="Full name" required />
       <input v-model="form.phone_number" class="field" placeholder="Phone +964…" required />
       <input v-model="form.employee_code" class="field" placeholder="Employee code" required />
-      <input v-model="form.password" type="password" class="field" placeholder="Login password" minlength="8" required />
+      <input v-model="form.password" type="password" class="field" placeholder="Login password (min 8)" minlength="8" required />
       <input v-model="form.hire_date" type="date" class="field" required />
       <textarea v-model="form.notes" class="field md:col-span-2" rows="2" placeholder="Admin notes (optional)" />
       <div class="md:col-span-2 flex justify-end">
@@ -98,7 +111,7 @@ onMounted(load)
             <th>Name</th>
             <th>Phone</th>
             <th>{{ t('status') }}</th>
-            <th>Hire date</th>
+            <th>Set / reset password</th>
             <th>{{ t('actions') }}</th>
           </tr>
         </thead>
@@ -112,7 +125,18 @@ onMounted(load)
             </td>
             <td dir="ltr">{{ e.phone_number }}</td>
             <td><StatusBadge :status="e.status" /></td>
-            <td>{{ e.hire_date }}</td>
+            <td>
+              <div class="flex flex-wrap items-center gap-2">
+                <input
+                  v-model="passwordDrafts[e.id]"
+                  type="password"
+                  class="field !py-1.5 !w-36"
+                  placeholder="New password"
+                  minlength="8"
+                />
+                <button class="btn-ghost !py-1 !px-2 text-xs" type="button" @click="setPassword(e.id)">Save</button>
+              </div>
+            </td>
             <td class="space-x-2 rtl:space-x-reverse">
               <button v-if="e.status !== 'Active'" class="btn-success !py-1 !px-2 text-xs" @click="setStatus(e.id, 'activate')">{{ t('activate') }}</button>
               <button v-if="e.status === 'Active'" class="btn-danger !py-1 !px-2 text-xs" @click="setStatus(e.id, 'suspend')">{{ t('suspend') }}</button>

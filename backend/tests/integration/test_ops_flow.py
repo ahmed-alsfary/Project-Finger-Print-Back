@@ -6,6 +6,28 @@ from fastapi.testclient import TestClient
 def test_shift_device_attendance_flow(client: TestClient, admin_token: str):
     h = {"Authorization": f"Bearer {admin_token}"}
 
+    branch = client.post(
+        "/api/v1/branches",
+        headers=h,
+        json={"code": "HQ", "name_ar": "المركز", "name_en": "HQ"},
+    )
+    assert branch.status_code == 201, branch.text
+    branch_id = branch.json()["id"]
+
+    fence = client.post(
+        "/api/v1/geofences",
+        headers=h,
+        json={
+            "branch_id": branch_id,
+            "name": "HQ fence",
+            "latitude": 33.3152,
+            "longitude": 44.3661,
+            "radius_meters": 200,
+            "is_enabled": True,
+        },
+    )
+    assert fence.status_code == 200, fence.text
+
     shift = client.post(
         "/api/v1/shifts",
         headers=h,
@@ -31,6 +53,7 @@ def test_shift_device_attendance_flow(client: TestClient, admin_token: str):
             "phone_number": "+9647700000099",
             "employee_code": "OPS99",
             "password": "OpsPass123!",
+            "branch_id": branch_id,
             "hire_date": date.today().isoformat(),
         },
     )
@@ -65,20 +88,34 @@ def test_shift_device_attendance_flow(client: TestClient, admin_token: str):
     device_id = reg.json()["id"]
     assert reg.json()["status"] == "Active"
 
+    punch = {
+        "latitude": 33.3152,
+        "longitude": 44.3661,
+        "gps_accuracy_meters": 10,
+    }
     punch_headers = {**eh, "X-Device-Id": device_id, "Idempotency-Key": "in-1"}
-    cin = client.post("/api/v1/attendance/check-in", headers=punch_headers, json={})
+    cin = client.post("/api/v1/attendance/check-in", headers=punch_headers, json=punch)
     assert cin.status_code == 200, cin.text
     assert cin.json()["status"] in ("CheckedIn", "Late")
+    assert cin.json().get("location_validation_status") == "InsideGeofence"
+
+    # outside fence must fail
+    outside = client.post(
+        "/api/v1/attendance/check-out",
+        headers={**eh, "X-Device-Id": device_id, "Idempotency-Key": "out-bad"},
+        json={"latitude": 34.0, "longitude": 45.0, "gps_accuracy_meters": 10},
+    )
+    assert outside.status_code == 400, outside.text
 
     # idempotent replay
-    cin2 = client.post("/api/v1/attendance/check-in", headers=punch_headers, json={})
+    cin2 = client.post("/api/v1/attendance/check-in", headers=punch_headers, json=punch)
     assert cin2.status_code == 200
     assert cin2.json()["event_id"] == cin.json()["event_id"]
 
     cout = client.post(
         "/api/v1/attendance/check-out",
         headers={**eh, "X-Device-Id": device_id, "Idempotency-Key": "out-1"},
-        json={},
+        json=punch,
     )
     assert cout.status_code == 200, cout.text
     assert cout.json()["status"] == "CheckedOut"

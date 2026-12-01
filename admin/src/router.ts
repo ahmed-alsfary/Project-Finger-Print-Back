@@ -8,6 +8,7 @@ import DevicesView from './views/DevicesView.vue'
 import ShiftsView from './views/ShiftsView.vue'
 import CorrectionsView from './views/CorrectionsView.vue'
 import ReportsView from './views/ReportsView.vue'
+import GeofencesView from './views/GeofencesView.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -22,6 +23,7 @@ export const router = createRouter({
         { path: 'attendance', component: AttendanceView },
         { path: 'devices', component: DevicesView },
         { path: 'shifts', component: ShiftsView },
+        { path: 'geofences', component: GeofencesView },
         { path: 'corrections', component: CorrectionsView },
         { path: 'reports', component: ReportsView },
       ],

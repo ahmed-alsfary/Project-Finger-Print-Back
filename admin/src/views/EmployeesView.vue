@@ -7,6 +7,7 @@ import StatusBadge from '../components/StatusBadge.vue'
 
 const { t } = useI18n()
 const items = ref<any[]>([])
+const branches = ref<any[]>([])
 const search = ref('')
 const status = ref('')
 const loading = ref(false)
@@ -17,6 +18,7 @@ const form = ref({
   phone_number: '',
   employee_code: '',
   password: '',
+  branch_id: '',
   hire_date: new Date().toISOString().slice(0, 10),
   notes: '',
 })
@@ -26,10 +28,15 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const { data } = await api.get('/employees', {
-      params: { search: search.value || undefined, status: status.value || undefined, page_size: 50 },
-    })
-    items.value = data.items || []
+    const [emps, br] = await Promise.all([
+      api.get('/employees', {
+        params: { search: search.value || undefined, status: status.value || undefined, page_size: 50 },
+      }),
+      api.get('/branches'),
+    ])
+    items.value = emps.data.items || []
+    branches.value = br.data || []
+    if (!form.value.branch_id && branches.value[0]) form.value.branch_id = branches.value[0].id
   } catch (e: any) {
     error.value = e?.response?.data?.title || 'Failed to load'
   } finally {
@@ -38,13 +45,18 @@ async function load() {
 }
 
 async function create() {
-  await api.post('/employees', form.value)
+  const payload = {
+    ...form.value,
+    branch_id: form.value.branch_id || undefined,
+  }
+  await api.post('/employees', payload)
   showForm.value = false
   form.value = {
     full_name: '',
     phone_number: '',
     employee_code: '',
     password: '',
+    branch_id: branches.value[0]?.id || '',
     hire_date: new Date().toISOString().slice(0, 10),
     notes: '',
   }
@@ -94,6 +106,10 @@ onMounted(load)
       <input v-model="form.phone_number" class="field" placeholder="Phone +964…" required />
       <input v-model="form.employee_code" class="field" placeholder="Employee code" required />
       <input v-model="form.password" type="password" class="field" placeholder="Login password (min 8)" minlength="8" required />
+      <select v-model="form.branch_id" class="field">
+        <option value="">No branch</option>
+        <option v-for="b in branches" :key="b.id" :value="b.id">{{ b.code }} — {{ b.name_ar || b.name_en }}</option>
+      </select>
       <input v-model="form.hire_date" type="date" class="field" required />
       <textarea v-model="form.notes" class="field md:col-span-2" rows="2" placeholder="Admin notes (optional)" />
       <div class="md:col-span-2 flex justify-end">

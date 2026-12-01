@@ -372,24 +372,47 @@ class OpsService:
         self.db.refresh(g)
         return g
 
-    def validate_geo(self, employee: models.Employee, lat: Optional[float], lon: Optional[float], accuracy: Optional[float]):
+    def validate_geo(
+        self,
+        employee: models.Employee,
+        lat: Optional[float],
+        lon: Optional[float],
+        accuracy: Optional[float],
+        *,
+        mock_suspected: bool = False,
+    ):
         settings = self.db.scalar(select(models.SystemSettings).limit(1))
-        if not settings or not settings.geofence_enforced:
+        enforced = bool(settings and settings.geofence_enforced)
+        if not enforced:
             return "Skipped"
+        if mock_suspected:
+            raise ValidationAppError(
+                "Mock location is not allowed",
+                details={"code": "MOCK_LOCATION"},
+            )
         if lat is None or lon is None:
-            raise ValidationAppError("GPS required", details={"code": "GPS_REQUIRED"})
+            raise ValidationAppError("GPS location is required for attendance", details={"code": "GPS_REQUIRED"})
+        if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+            raise ValidationAppError("Invalid GPS coordinates", details={"code": "GPS_INVALID"})
         if accuracy is not None and accuracy > 100:
-            raise ValidationAppError("GPS accuracy too low")
+            raise ValidationAppError("GPS accuracy too low", details={"code": "GPS_ACCURACY"})
         q = select(models.Geofence).where(models.Geofence.is_enabled.is_(True))
         if employee.branch_id:
             q = q.where(models.Geofence.branch_id == employee.branch_id)
-        fences = self.db.scalars(q).all()
+        fences = list(self.db.scalars(q).all())
         if not fences:
-            return "NoGeofenceConfigured"
+            raise ValidationAppError(
+                "No geofence configured for this branch",
+                details={"code": "GEOFENCE_NOT_CONFIGURED"},
+            )
         for f in fences:
-            if haversine_m(lat, lon, f.latitude, f.longitude) <= f.radius_meters:
+            distance = haversine_m(lat, lon, f.latitude, f.longitude)
+            if distance <= f.radius_meters:
                 return "InsideGeofence"
-        raise ValidationAppError("Outside geofence", details={"code": "OUTSIDE_GEOFENCE"})
+        raise ValidationAppError(
+            "Outside allowed attendance location",
+            details={"code": "OUTSIDE_GEOFENCE"},
+        )
 
     # ----- attendance -----
     def check_in(
@@ -428,9 +451,7 @@ class OpsService:
             limit = start_at + timedelta(minutes=shift.late_check_in_limit_minutes)
             if now > limit:
                 raise ValidationAppError("Check-in window closed")
-        loc = self.validate_geo(emp, lat, lon, accuracy)
-        if mock_suspected:
-            loc = "SuspiciousMockLocation"
+        loc = self.validate_geo(emp, lat, lon, accuracy, mock_suspected=mock_suspected)
         rec = self.db.scalar(
             select(models.AttendanceRecord).where(
                 models.AttendanceRecord.employee_id == employee_id,

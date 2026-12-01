@@ -39,6 +39,7 @@ def test_employee_crud_flow(client: TestClient, admin_token: str):
             "full_name": "Ahmed Ali",
             "phone_number": "+9647700000010",
             "employee_code": "E010",
+            "password": "EmployeePass123!",
             "hire_date": date.today().isoformat(),
             "notes": "Phase 2 test",
         },
@@ -74,7 +75,7 @@ def test_employee_crud_flow(client: TestClient, admin_token: str):
     assert activated.json()["status"] == "Active"
 
 
-def test_otp_login_for_employee(client: TestClient, admin_token: str, caplog):
+def test_password_login_for_employee(client: TestClient, admin_token: str):
     headers = {"Authorization": f"Bearer {admin_token}"}
     create = client.post(
         "/api/v1/employees",
@@ -83,53 +84,22 @@ def test_otp_login_for_employee(client: TestClient, admin_token: str, caplog):
             "full_name": "Sara Omar",
             "phone_number": "+9647700000020",
             "employee_code": "E020",
+            "password": "SaraPass123!",
             "hire_date": date.today().isoformat(),
         },
     )
     assert create.status_code == 201, create.text
 
-    login = client.post("/api/v1/auth/login", json={"phone_number": "+9647700000020"})
-    assert login.status_code == 200, login.text
-    challenge_id = login.json()["challenge_id"]
-
-    # LoggingSmsSender writes OTP into logs; for tests, read last challenge from DB via wrong OTP then
-    # use a direct DB approach: regenerate by reading OtpChallenge is hashed — instead mock by
-    # verifying invalid OTP path, then use admin path only.
     bad = client.post(
-        "/api/v1/auth/verify-otp",
-        json={"challenge_id": challenge_id, "otp": "000000"},
+        "/api/v1/auth/login",
+        json={"phone_number": "+9647700000020", "password": "wrong-password"},
     )
     assert bad.status_code == 401
 
-    # Extract OTP from log messages emitted by LoggingSmsSender
-    otp = None
-    for record in caplog.records:
-        if "OTP SMS" in record.getMessage() and "+9647700000020" in record.getMessage():
-            otp = record.getMessage().rsplit(" ", 1)[-1]
-            break
-
-    if otp is None:
-        # Fallback: query DB through app engine
-        from app.infrastructure.database.session import SessionLocal
-        from app.infrastructure.database import models
-        from app.infrastructure.otp.service import verify_otp
-        from sqlalchemy import select
-
-        db = SessionLocal()
-        try:
-            challenge = db.get(models.OtpChallenge, challenge_id)
-            # Brute force is not ideal; recreate known OTP by replacing hash
-            from app.infrastructure.otp.service import hash_otp
-
-            otp = "654321"
-            challenge.code_hash = hash_otp(otp)
-            db.commit()
-        finally:
-            db.close()
-
     ok = client.post(
-        "/api/v1/auth/verify-otp",
-        json={"challenge_id": challenge_id, "otp": otp},
+        "/api/v1/auth/login",
+        json={"phone_number": "+9647700000020", "password": "SaraPass123!"},
     )
     assert ok.status_code == 200, ok.text
     assert ok.json()["employee"]["employee_code"] == "E020"
+    assert ok.json()["access_token"]

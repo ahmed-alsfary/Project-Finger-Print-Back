@@ -10,6 +10,7 @@ class EmployeeCreate(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=200)
     phone_number: str = Field(..., min_length=8, max_length=32)
     employee_code: str = Field(..., min_length=1, max_length=50)
+    password: str = Field(..., min_length=8, max_length=128)
     department_id: Optional[str] = None
     branch_id: Optional[str] = None
     job_title_id: Optional[str] = None
@@ -22,6 +23,7 @@ class EmployeeUpdate(BaseModel):
     full_name: Optional[str] = Field(None, min_length=2, max_length=200)
     phone_number: Optional[str] = Field(None, min_length=8, max_length=32)
     employee_code: Optional[str] = Field(None, min_length=1, max_length=50)
+    password: Optional[str] = Field(None, min_length=8, max_length=128)
     department_id: Optional[str] = None
     branch_id: Optional[str] = None
     job_title_id: Optional[str] = None

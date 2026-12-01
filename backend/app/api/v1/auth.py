@@ -4,11 +4,9 @@ from sqlalchemy.orm import Session
 from app.application.auth.schemas import (
     AdminLoginRequest,
     LoginRequest,
-    LoginResponse,
     LogoutRequest,
     RefreshRequest,
     TokenResponse,
-    VerifyOtpRequest,
 )
 from app.application.auth.service import AuthService
 from app.application.common.schemas import MessageResponse
@@ -23,24 +21,14 @@ def _auth_service(db: Session = Depends(get_db), settings: Settings = Depends(ge
     return AuthService(db, settings)
 
 
-@router.post("/login", response_model=LoginResponse)
-def login(body: LoginRequest, service: AuthService = Depends(_auth_service)):
-    challenge_id, expires, masked = service.request_otp(body.phone_number)
-    return LoginResponse(
-        challenge_id=challenge_id,
-        expires_in_seconds=expires,
-        masked_destination=masked,
-    )
-
-
-@router.post("/verify-otp", response_model=TokenResponse)
-def verify_otp(
-    body: VerifyOtpRequest,
+@router.post("/login", response_model=TokenResponse)
+def login(
+    body: LoginRequest,
     request: Request,
     service: AuthService = Depends(_auth_service),
 ):
     client_ip = request.client.host if request.client else None
-    result = service.verify_otp(body.challenge_id, body.otp, client_ip=client_ip)
+    result = service.employee_login(body.phone_number, body.password, client_ip=client_ip)
     return TokenResponse(**result)
 
 

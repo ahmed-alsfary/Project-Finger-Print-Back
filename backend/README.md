@@ -62,7 +62,7 @@ pytest -q
 
 | Area | Endpoints |
 |------|-----------|
-| Auth | `POST /api/v1/auth/login`, `/verify-otp`, `/admin/login`, `/refresh-token`, `/logout` |
+| Auth | `POST /api/v1/auth/login` (phone+password), `/admin/login`, `/refresh-token`, `/logout` |
 | Employees | CRUD + activate/suspend + list filters |
 | Org | branches, departments, job-titles (create/list) |
 | Health | `/api/v1/health`, `/api/v1/health/ready` |

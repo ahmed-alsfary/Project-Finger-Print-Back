@@ -5,12 +5,7 @@ from pydantic import BaseModel, Field
 
 class LoginRequest(BaseModel):
     phone_number: str = Field(..., min_length=8, max_length=32)
-
-
-class LoginResponse(BaseModel):
-    challenge_id: str
-    expires_in_seconds: int
-    masked_destination: str
+    password: str = Field(..., min_length=8)
 
 
 class DeviceMeta(BaseModel):
@@ -22,12 +17,6 @@ class DeviceMeta(BaseModel):
     app_version: Optional[str] = None
     public_key: Optional[str] = None
     attestation_token: Optional[str] = None
-
-
-class VerifyOtpRequest(BaseModel):
-    challenge_id: str
-    otp: str = Field(..., min_length=4, max_length=10)
-    device: Optional[DeviceMeta] = None
 
 
 class AdminLoginRequest(BaseModel):

@@ -30,6 +30,7 @@ def test_shift_device_attendance_flow(client: TestClient, admin_token: str):
             "full_name": "Ops User",
             "phone_number": "+9647700000099",
             "employee_code": "OPS99",
+            "password": "OpsPass123!",
             "hire_date": date.today().isoformat(),
         },
     )
@@ -48,22 +49,10 @@ def test_shift_device_attendance_flow(client: TestClient, admin_token: str):
     )
     assert assigned.status_code == 200, assigned.text
 
-    # login employee via OTP override
-    login = client.post("/api/v1/auth/login", json={"phone_number": "+9647700000099"})
-    assert login.status_code == 200
-    challenge_id = login.json()["challenge_id"]
-    from app.infrastructure.database.session import SessionLocal
-    from app.infrastructure.database import models
-    from app.infrastructure.otp.service import hash_otp
-
-    db = SessionLocal()
-    try:
-        ch = db.get(models.OtpChallenge, challenge_id)
-        ch.code_hash = hash_otp("111222")
-        db.commit()
-    finally:
-        db.close()
-    tok = client.post("/api/v1/auth/verify-otp", json={"challenge_id": challenge_id, "otp": "111222"})
+    tok = client.post(
+        "/api/v1/auth/login",
+        json={"phone_number": "+9647700000099", "password": "OpsPass123!"},
+    )
     assert tok.status_code == 200, tok.text
     eh = {"Authorization": f"Bearer {tok.json()['access_token']}"}
 

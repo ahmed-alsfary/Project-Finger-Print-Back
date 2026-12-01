@@ -16,6 +16,7 @@ const form = ref({
   full_name: '',
   phone_number: '',
   employee_code: '',
+  password: '',
   hire_date: new Date().toISOString().slice(0, 10),
   notes: '',
 })
@@ -38,7 +39,14 @@ async function load() {
 async function create() {
   await api.post('/employees', form.value)
   showForm.value = false
-  form.value = { full_name: '', phone_number: '', employee_code: '', hire_date: new Date().toISOString().slice(0, 10), notes: '' }
+  form.value = {
+    full_name: '',
+    phone_number: '',
+    employee_code: '',
+    password: '',
+    hire_date: new Date().toISOString().slice(0, 10),
+    notes: '',
+  }
   await load()
 }
 
@@ -72,6 +80,7 @@ onMounted(load)
       <input v-model="form.full_name" class="field" placeholder="Full name" required />
       <input v-model="form.phone_number" class="field" placeholder="Phone +964…" required />
       <input v-model="form.employee_code" class="field" placeholder="Employee code" required />
+      <input v-model="form.password" type="password" class="field" placeholder="Login password" minlength="8" required />
       <input v-model="form.hire_date" type="date" class="field" required />
       <textarea v-model="form.notes" class="field md:col-span-2" rows="2" placeholder="Admin notes (optional)" />
       <div class="md:col-span-2 flex justify-end">

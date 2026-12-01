@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.domain.enums import EmployeeStatus, SystemRole
 from app.infrastructure.database import models
+from app.infrastructure.security.passwords import hash_password
 from app.shared.errors import ConflictError, NotFoundError, ValidationAppError
 
 
@@ -70,6 +71,7 @@ class EmployeeService:
             phone_number=data.phone_number,
             full_name=data.full_name,
             preferred_language=data.preferred_language,
+            password_hash=hash_password(data.password),
             is_active=True,
         )
         self.db.add(user)
@@ -104,6 +106,7 @@ class EmployeeService:
         employee = self.get(employee_id)
         original = self._snapshot(employee)
         payload = data.model_dump(exclude_unset=True)
+        new_password = payload.pop("password", None)
 
         new_phone = payload.get("phone_number", employee.phone_number)
         new_code = payload.get("employee_code", employee.employee_code)
@@ -118,6 +121,10 @@ class EmployeeService:
 
         for field, value in payload.items():
             setattr(employee, field, value)
+        if new_password:
+            user = self.db.get(models.User, employee.user_id)
+            if user is not None:
+                user.password_hash = hash_password(new_password)
 
         employee.updated_by = actor_user_id
         user = employee.user or self.db.get(models.User, employee.user_id)

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'location_service.dart';
 import 'session.dart';
 
 const apiBase = String.fromEnvironment(
@@ -137,8 +138,12 @@ class ApiClient {
     await _handle(res);
   }
 
-  Future<Map<String, dynamic>> punch({required bool checkIn}) async {
+  Future<Map<String, dynamic>> punch({
+    required bool checkIn,
+    PunchLocation? location,
+  }) async {
     final deviceId = await registerDevice();
+    final loc = location ?? await LocationService().currentForPunch();
     final path = checkIn ? 'check-in' : 'check-out';
     final res = await http.post(
       Uri.parse('$apiBase/attendance/$path'),
@@ -147,9 +152,10 @@ class ApiClient {
         idem: DateTime.now().millisecondsSinceEpoch.toString(),
       ),
       body: jsonEncode({
-        'latitude': 33.3152,
-        'longitude': 44.3661,
-        'gps_accuracy_meters': 10,
+        'latitude': loc.latitude,
+        'longitude': loc.longitude,
+        'gps_accuracy_meters': loc.accuracyMeters,
+        'mock_location_suspected': loc.mockSuspected,
       }),
     );
     return await _handle(res) as Map<String, dynamic>;

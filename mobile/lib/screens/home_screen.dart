@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../l10n/strings.dart';
 import '../services/api_client.dart';
+import '../services/location_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/ui.dart';
@@ -64,24 +65,64 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  String _friendlyError(Object e) {
+    final s = widget.s;
+    if (e is LocationException) {
+      switch (e.code) {
+        case 'GPS_OFF':
+          return s.gpsOff;
+        case 'GPS_DENIED':
+          return s.gpsDenied;
+        case 'GPS_DENIED_FOREVER':
+          return s.gpsDeniedForever;
+        default:
+          return e.message;
+      }
+    }
+    if (e is ApiException) {
+      final body = e.body;
+      String? code;
+      if (body is Map) {
+        final detail = body['detail'];
+        if (detail is Map) code = detail['code']?.toString();
+        code ??= body['code']?.toString();
+      }
+      switch (code) {
+        case 'OUTSIDE_GEOFENCE':
+          return s.outsideFence;
+        case 'MOCK_LOCATION':
+          return s.mockLocation;
+        case 'GPS_REQUIRED':
+        case 'GPS_INVALID':
+        case 'GPS_ACCURACY':
+          return s.gpsDenied;
+        default:
+          return e.message.isNotEmpty ? e.message : s.punchFail;
+      }
+    }
+    return s.punchFail;
+  }
+
   Future<void> _punch(bool checkIn) async {
     setState(() => _punching = true);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      SnackBar(content: Text(widget.s.locating), duration: const Duration(seconds: 20)),
+    );
     try {
-      await _api.punch(checkIn: checkIn);
+      final loc = await LocationService().currentForPunch();
+      await _api.punch(checkIn: checkIn, location: loc);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
         SnackBar(content: Text(widget.s.punchOk), backgroundColor: AppColors.success),
       );
       await _load();
-    } on ApiException catch (e) {
+    } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message), backgroundColor: AppColors.danger),
-      );
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.s.punchFail), backgroundColor: AppColors.danger),
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(content: Text(_friendlyError(e)), backgroundColor: AppColors.danger),
       );
     } finally {
       if (mounted) setState(() => _punching = false);

@@ -504,6 +504,7 @@ class OpsService:
         accuracy: Optional[float],
         idempotency_key: Optional[str],
         actor: Optional[str],
+        mock_suspected: bool = False,
         ip: Optional[str] = None,
     ) -> Dict[str, Any]:
         if idempotency_key:
@@ -543,7 +544,7 @@ class OpsService:
             raise ValidationAppError("No open check-in")
         if rec.check_out_at_utc:
             raise ConflictError("Already checked out", code="DUPLICATE_CHECK_OUT")
-        loc = self.validate_geo(emp, lat, lon, accuracy)
+        loc = self.validate_geo(emp, lat, lon, accuracy, mock_suspected=mock_suspected)
         worked = int((now - rec.check_in_at_utc.replace(tzinfo=timezone.utc)).total_seconds() // 60)
         worked = max(0, worked - (rec.break_minutes or 0))
         early = 0

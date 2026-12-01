@@ -259,6 +259,7 @@ def check_out(
         body.gps_accuracy_meters,
         idempotency_key or body.client_request_id,
         user.id,
+        body.mock_location_suspected,
         request.client.host if request.client else None,
     )
 

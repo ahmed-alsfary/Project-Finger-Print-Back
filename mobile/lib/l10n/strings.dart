@@ -36,6 +36,12 @@ class S {
   String get loginFailed => ar ? 'فشل تسجيل الدخول' : 'Login failed';
   String get punchOk => ar ? 'تم التسجيل بنجاح' : 'Recorded successfully';
   String get punchFail => ar ? 'تعذر إتمام العملية' : 'Action failed';
+  String get locating => ar ? 'جاري تحديد موقعك...' : 'Getting your location...';
+  String get gpsOff => ar ? 'فعّل خدمة الموقع من إعدادات الجهاز' : 'Turn on location services';
+  String get gpsDenied => ar ? 'يلزم السماح بالوصول للموقع لتسجيل الحضور' : 'Location permission is required';
+  String get gpsDeniedForever => ar ? 'إذن الموقع مرفوض نهائياً — افتح الإعدادات' : 'Location permanently denied — open settings';
+  String get outsideFence => ar ? 'أنت خارج نطاق موقع العمل المسموح' : 'You are outside the allowed workplace area';
+  String get mockLocation => ar ? 'تم رفض موقع مزيف' : 'Mock location is not allowed';
   String get greetingMorning => ar ? 'صباح الخير' : 'Good morning';
   String get greetingAfternoon => ar ? 'مساء الخير' : 'Good afternoon';
   String get greetingEvening => ar ? 'مساء الخير' : 'Good evening';
